@@ -22,5 +22,7 @@ def _make_warning_func(level):
 def patch_warning_stacklevel(level):
     previous_warn = warnings.warn
     warnings.warn = _make_warning_func(level)
-    yield
-    warnings.warn = previous_warn
+    try:
+        yield
+    finally:
+        warnings.warn = previous_warn

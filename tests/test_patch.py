@@ -1,8 +1,13 @@
 # Copyright (c) 2024-2025, NVIDIA CORPORATION.
 
 import contextlib
+import importlib
 import subprocess
+import sys
+import warnings
 from multiprocessing import Process
+
+import pytest
 
 
 def redirect_stdout_stderr(func, stdout, stderr, *args, **kwargs):
@@ -86,3 +91,24 @@ def test_distributed_cli_dask_spec_as_module():
         print(e.stdout.decode())
         print(e.stderr.decode())
         raise
+
+
+def check_failed_dask_import(tmp_path):
+    from rapids_dask_dependency.dask_loader import DaskFinder
+
+    DaskFinder.install()
+    sys.modules.pop("dask", None)
+    sys.path.insert(0, str(tmp_path))
+    previous_warn = warnings.warn
+
+    with pytest.raises(ImportError, match="simulated Dask import failure"):
+        importlib.import_module("dask")
+
+    assert warnings.warn is previous_warn
+
+
+def test_failed_dask_import_restores_warnings(tmp_path):
+    (tmp_path / "dask.py").write_text(
+        'raise ImportError("simulated Dask import failure")\n'
+    )
+    run_test_in_subprocess(check_failed_dask_import, tmp_path, tmp_path)

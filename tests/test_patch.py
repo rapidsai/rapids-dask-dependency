@@ -1,6 +1,8 @@
-# Copyright (c) 2024-2025, NVIDIA CORPORATION.
+# Copyright (c) 2024-2026, NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 
 import contextlib
+import importlib
+import os
 import subprocess
 from multiprocessing import Process
 
@@ -43,6 +45,20 @@ def check_dask():
 
 def test_dask(tmp_path):
     run_test_in_subprocess(check_dask, tmp_path)
+
+
+def check_dask_config_reload():
+    os.environ["DASK_SCHEDULER"] = "threads"
+    import dask.config
+
+    assert dask.config.config["scheduler"] == "threads"
+
+    os.environ["DASK_SCHEDULER"] = "synchronous"
+    assert importlib.reload(dask.config).config["scheduler"] == "synchronous"
+
+
+def test_dask_config_reload(tmp_path):
+    run_test_in_subprocess(check_dask_config_reload, tmp_path)
 
 
 def check_distributed():

@@ -1,4 +1,4 @@
-# Copyright (c) 2024, NVIDIA CORPORATION.
+# Copyright (c) 2024-2026, NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 
 import importlib
 import importlib.abc
@@ -64,6 +64,13 @@ class DaskFinder(importlib.abc.MetaPathFinder):
             or fullname.startswith("dask.")
             or fullname.startswith("distributed.")
         ):
+            # Reload skips create_module. Let the original loader re-execute
+            # modules that RAPIDS did not patch or replace.
+            if target is not None and not (
+                getattr(target, "_rapids_patched", False)
+                or getattr(target, "_rapids_vendored", False)
+            ):
+                return None
             with self.disable(fullname):
                 if (real_spec := importlib.util.find_spec(fullname)) is None:
                     return None
